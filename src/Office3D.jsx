@@ -96,7 +96,7 @@ function makeSign(text, opts = {}) {
   const tex = labelTexture(text, opts);
   const g = new THREE.Group();
   const plateMat = new THREE.MeshStandardMaterial({ map: tex, transparent: true, roughness: 0.55, metalness: 0.05, side: THREE.DoubleSide });
-  const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.5, 0.4), plateMat);
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(1.85, 0.48), plateMat);
   plate.position.y = 1.12;
   plate.rotation.x = -0.22;
   plate.castShadow = false;
@@ -131,26 +131,72 @@ function boardTexture(tasks, lang) {
   cols.forEach((col, i) => {
     const x = 32 + i * 244;
     ctx.fillStyle = col.color;
-    ctx.globalAlpha = 0.12;
+    ctx.globalAlpha = 0.2;
     ctx.fillRect(x, 74, 220, 404);
     ctx.globalAlpha = 1;
+    ctx.strokeStyle = 'rgba(255,255,255,0.1)';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(x, 74, 220, 404);
     ctx.fillStyle = col.color;
     ctx.font = '700 22px "Segoe UI", Tahoma, sans-serif';
     ctx.fillText(col.label, x + 110, 104);
-    ctx.font = '700 60px "Segoe UI", Tahoma, sans-serif';
-    ctx.fillText(String(tasks.filter((t) => t.status === col.key).length), x + 110, 178);
+    ctx.font = '700 78px "Segoe UI", Tahoma, sans-serif';
+    ctx.fillText(String(tasks.filter((t) => t.status === col.key).length), x + 110, 192);
     ctx.textAlign = 'start';
-    ctx.font = '500 18px "Segoe UI", Tahoma, sans-serif';
-    ctx.fillStyle = '#c3d0e2';
+    ctx.font = '500 20px "Segoe UI", Tahoma, sans-serif';
+    ctx.fillStyle = '#d7e3f2';
     tasks.filter((t) => t.status === col.key).slice(0, 4).forEach((t, j) => {
       const line = t.title.length > 24 ? t.title.slice(0, 23) + '…' : t.title;
-      ctx.fillText(line, x + 14, 226 + j * 34);
+      ctx.fillText(line, x + 14, 244 + j * 36);
     });
     ctx.textAlign = 'center';
   });
   const tex = new THREE.CanvasTexture(c);
   tex.anisotropy = 4;
   return tex;
+}
+
+
+function whiteboardTexture() {
+  const c = document.createElement('canvas');
+  c.width = 512; c.height = 288;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#e9edf1';
+  ctx.fillRect(0, 0, 512, 288);
+  ctx.strokeStyle = 'rgba(70,90,120,0.75)';
+  ctx.lineWidth = 4;
+  ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(48, 240); ctx.lineTo(300, 240); ctx.moveTo(48, 240); ctx.lineTo(48, 60); ctx.stroke();
+  ctx.strokeStyle = 'rgba(190,80,70,0.8)';
+  ctx.beginPath(); ctx.moveTo(60, 210); ctx.lineTo(120, 180); ctx.lineTo(175, 195); ctx.lineTo(235, 120); ctx.lineTo(290, 92); ctx.stroke();
+  ctx.strokeStyle = 'rgba(70,90,120,0.55)';
+  ctx.lineWidth = 3;
+  [70, 96, 122].forEach((y, i) => { ctx.beginPath(); ctx.moveTo(340, y); ctx.lineTo(340 + 120 - i * 24, y); ctx.stroke(); });
+  ctx.beginPath(); ctx.arc(400, 200, 34, 0, Math.PI * 2); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(376, 224); ctx.lineTo(452, 168); ctx.stroke();
+  const t = new THREE.CanvasTexture(c);
+  if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+function printArtTexture(base) {
+  const c = document.createElement('canvas');
+  c.width = 200; c.height = 260;
+  const ctx = c.getContext('2d');
+  const col = new THREE.Color(base);
+  const g = ctx.createLinearGradient(0, 0, 200, 260);
+  g.addColorStop(0, '#' + col.clone().multiplyScalar(1.25).getHexString());
+  g.addColorStop(1, '#' + col.clone().multiplyScalar(0.7).getHexString());
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 200, 260);
+  ctx.fillStyle = 'rgba(255,255,255,0.16)';
+  ctx.beginPath(); ctx.arc(140, 80, 52, 0, Math.PI * 2); ctx.fill();
+  ctx.fillStyle = 'rgba(0,0,0,0.18)';
+  ctx.fillRect(24, 168, 120, 14);
+  ctx.fillRect(24, 196, 84, 14);
+  const t = new THREE.CanvasTexture(c);
+  if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace;
+  return t;
 }
 
 function skyTexture() {
@@ -165,6 +211,32 @@ function skyTexture() {
   ctx.fillRect(0, 0, 8, 256);
   const t = new THREE.CanvasTexture(c);
   if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace;
+  return t;
+}
+
+const rugTexCache = {};
+function rugTexture() {
+  // neutral weave: multiplies the material colour, adds fabric grain + inset border
+  if (rugTexCache.t) return rugTexCache.t;
+  const c = document.createElement('canvas');
+  c.width = 256; c.height = 256;
+  const ctx = c.getContext('2d');
+  ctx.fillStyle = '#ffffff';
+  ctx.fillRect(0, 0, 256, 256);
+  for (let i = 0; i < 5200; i++) {
+    const v = 205 + Math.floor(Math.random() * 50);
+    ctx.fillStyle = 'rgb(' + v + ',' + v + ',' + v + ')';
+    ctx.fillRect(Math.random() * 256, Math.random() * 256, 2, 2);
+  }
+  ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+  ctx.lineWidth = 10;
+  ctx.strokeRect(14, 14, 228, 228);
+  ctx.strokeStyle = 'rgba(120,120,120,0.55)';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(30, 30, 196, 196);
+  const t = new THREE.CanvasTexture(c);
+  if ('colorSpace' in t) t.colorSpace = THREE.SRGBColorSpace;
+  rugTexCache.t = t;
   return t;
 }
 
@@ -478,12 +550,21 @@ export default function Office3D({ members, departments, tasks, lang, onSelectMe
     scene.add(mesh(new THREE.BoxGeometry(0.42, 0.14, 19.4), capMat, -13, 3.34, 0));
     scene.add(mesh(new THREE.BoxGeometry(0.42, 0.14, 19.4), capMat, 13, 3.34, 0));
 
+    // Ceiling: closes the room so the pendant rods land on something
+    const ceiling = new THREE.Mesh(
+      new THREE.PlaneGeometry(26.4, 19.4),
+      new THREE.MeshStandardMaterial({ color: 0x11161f, roughness: 1 })
+    );
+    ceiling.rotation.x = Math.PI / 2;
+    ceiling.position.y = 3.42;
+    scene.add(ceiling);
+
     // Pendant lights
     const rodMat = new THREE.MeshStandardMaterial({ color: 0x22282f, roughness: 0.6, metalness: 0.4 });
-    const shadeMat = new THREE.MeshStandardMaterial({ color: 0x9aa6b4, roughness: 0.45, metalness: 0.25, emissive: new THREE.Color(0xffdcae), emissiveIntensity: 0.22, side: THREE.DoubleSide });
+    const shadeMat = new THREE.MeshStandardMaterial({ color: 0x3b4450, roughness: 0.5, metalness: 0.3, emissive: new THREE.Color(0xffdcae), emissiveIntensity: 0.1, side: THREE.DoubleSide });
     const bulbMat = new THREE.MeshStandardMaterial({ color: 0xfff4e0, emissive: new THREE.Color(0xffe6bd), emissiveIntensity: 1.4, roughness: 0.5 });
     [[-6.5, -4.2], [0.5, -4.2], [7.4, -4.8], [-6.5, 2.6], [6.5, 2.6], [0, 7.0]].forEach(([x, z]) => {
-      const rod = mesh(new THREE.CylinderGeometry(0.02, 0.02, 0.86, 6), rodMat, x, 2.9, z);
+      const rod = mesh(new THREE.CylinderGeometry(0.02, 0.02, 1.0, 6), rodMat, x, 2.95, z);
       rod.castShadow = false;
       scene.add(rod);
       const shade = mesh(new THREE.ConeGeometry(0.36, 0.26, 18, 1, true), shadeMat, x, 2.58, z);
@@ -495,7 +576,7 @@ export default function Office3D({ members, departments, tasks, lang, onSelectMe
       const pool = new THREE.Mesh(
         new THREE.PlaneGeometry(5.2, 5.2),
         new THREE.MeshBasicMaterial({
-          map: poolTexture(), transparent: true, opacity: 0.36,
+          map: poolTexture(), transparent: true, opacity: 0.3,
           depthWrite: false, blending: THREE.AdditiveBlending,
         })
       );
@@ -597,15 +678,15 @@ export default function Office3D({ members, departments, tasks, lang, onSelectMe
     const seatGeo = new THREE.BoxGeometry(0.9, 0.4, 0.85);
     const backGeo = new THREE.BoxGeometry(0.9, 0.55, 0.16);
     [[-5.2, 6.0, 0.4], [-3.2, 6.0, -0.4]].forEach(([x, z, rot]) => {
-      const seat = mesh(seatGeo, loungeMat, x, 0.3, z);
-      seat.rotation.y = rot;
-      scene.add(seat);
-      const back = mesh(backGeo, loungeMat, x, 0.68, z - 0.35);
-      back.rotation.y = rot;
-      scene.add(back);
+      const chairG = new THREE.Group();
+      chairG.position.set(x, 0, z);
+      chairG.rotation.y = rot;
+      chairG.add(mesh(seatGeo, loungeMat, 0, 0.3, 0));
+      chairG.add(mesh(backGeo, loungeMat, 0, 0.68, -0.35));
       [[-0.35, -0.3], [0.35, -0.3], [-0.35, 0.3], [0.35, 0.3]].forEach(([dx, dz]) => {
-        scene.add(mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.3, 6), new THREE.MeshStandardMaterial({ color: 0x2a3038, roughness: 0.7 }), x + dx, 0.15, z + dz));
+        chairG.add(mesh(new THREE.CylinderGeometry(0.04, 0.04, 0.3, 6), new THREE.MeshStandardMaterial({ color: 0x2a3038, roughness: 0.7 }), dx, 0.15, dz));
       });
+      scene.add(chairG);
     });
     scene.add(mesh(new THREE.BoxGeometry(1.0, 0.08, 0.6), new THREE.MeshStandardMaterial({ color: 0x5a4a3a, roughness: 0.7 }), -4.2, 0.42, 6.0));
     scene.add(mesh(new THREE.CylinderGeometry(0.08, 0.08, 0.42, 8), new THREE.MeshStandardMaterial({ color: 0x2a3038, roughness: 0.7 }), -4.2, 0.21, 6.0));
@@ -630,10 +711,16 @@ export default function Office3D({ members, departments, tasks, lang, onSelectMe
     const whiteMat = new THREE.MeshStandardMaterial({ color: 0xe8edf2, roughness: 0.85 });
     const board = mesh(new THREE.BoxGeometry(3.1, 1.8, 0.06), whiteMat, -9.4, 1.85, -9.44);
     scene.add(board);
+    const boardFace = new THREE.Mesh(
+      new THREE.PlaneGeometry(2.94, 1.64),
+      new THREE.MeshStandardMaterial({ map: whiteboardTexture(), roughness: 0.85 })
+    );
+    boardFace.position.set(-9.4, 1.85, -9.405);
+    scene.add(boardFace);
     const boardFrame = mesh(new THREE.BoxGeometry(3.24, 1.94, 0.03), frameMat, -9.4, 1.85, -9.47);
     scene.add(boardFrame);
     [[9.2, 0x2f4a63], [10.6, 0x4a3a30]].forEach(([x, col]) => {
-      const print = mesh(new THREE.BoxGeometry(1.0, 1.3, 0.05), new THREE.MeshStandardMaterial({ color: col, roughness: 0.85 }), x, 2.0, -9.45);
+      const print = mesh(new THREE.BoxGeometry(1.0, 1.3, 0.05), new THREE.MeshStandardMaterial({ map: printArtTexture(col), roughness: 0.85 }), x, 2.0, -9.45);
       scene.add(print);
       const pf = mesh(new THREE.BoxGeometry(1.12, 1.42, 0.03), frameMat, x, 2.0, -9.48);
       scene.add(pf);
@@ -784,10 +871,10 @@ export default function Office3D({ members, departments, tasks, lang, onSelectMe
       pickables = [];
 
       (depts || []).forEach((dept) => {
-        const rugCol = new THREE.Color(0x2b323c).lerp(new THREE.Color(dept.color), 0.34);
+        const rugCol = new THREE.Color(0x2b323c).lerp(new THREE.Color(dept.color), 0.22);
         const zone = new THREE.Mesh(
           new THREE.PlaneGeometry(dept.w + 0.6, dept.d + 0.6),
-          new THREE.MeshStandardMaterial({ color: rugCol, roughness: 1, metalness: 0 })
+          new THREE.MeshStandardMaterial({ color: rugCol, map: rugTexture(), roughness: 1, metalness: 0 })
         );
         zone.rotation.x = -Math.PI / 2;
         zone.position.set(dept.x, 0.016, dept.z);
@@ -810,7 +897,7 @@ export default function Office3D({ members, departments, tasks, lang, onSelectMe
         });
 
         const sign = makeSign(language === 'ar' ? dept.nameAr || dept.nameEn : dept.nameEn || dept.nameAr, {
-          h: 110, font: 52, bg: '#eef3f9', color: '#0f1620',
+          h: 110, font: 52, bg: 'rgba(8,12,17,0.88)', color: '#f4f8ff',
         });
         sign.position.set(dept.x + dept.w / 2 - 0.62, 0, dept.z - dept.d / 2 + 0.18);
         sign.rotation.y = -0.18;
