@@ -858,7 +858,7 @@ export default function Office3D({ members, departments, tasks, lang, onSelectMe
           if (n.material) {
             const mats = Array.isArray(n.material) ? n.material : [n.material];
             mats.forEach((m) => {
-              if (m.map && m.map !== blobTexCache && m.map !== poolTexCache) m.map.dispose();
+              if (m.map && m.map !== blobTexCache && m.map !== poolTexCache && m.map !== rugTexCache.t) m.map.dispose();
               m.dispose();
             });
           }
